@@ -123,3 +123,130 @@ class StaffMember(Member):
 
     def describe(self):
         return super().describe() + " [Staff]"
+
+
+# ---------- Library ----------
+class Library:
+    def __init__(self):
+        self.books = {}              # isbn -> Book
+        self.members = {}            # member_id -> Member
+        self.total_fines = 0
+
+    def add_books(self, *books):
+        for book in books:
+            self.books[book.isbn] = book
+
+    def add_member(self, member, **details):
+        """Register a member; extra details (e.g. city) become attributes."""
+        for key, value in details.items():
+            setattr(member, key, value)
+        self.members[member.member_id] = member
+
+    def _find_member(self, member_id):
+        if member_id not in self.members:
+            raise MemberNotFoundError(f"No member with id {member_id}")
+        return self.members[member_id]
+
+    def _find_book(self, isbn):
+        if isbn not in self.books:
+            raise BookUnavailableError(f"No book with ISBN {isbn} in the catalogue")
+        return self.books[isbn]
+
+    @log_action
+    def borrow(self, member_id, isbn):
+        member = self._find_member(member_id)
+        member.borrow(self._find_book(isbn))
+
+    @log_action
+    def give_back(self, member_id, isbn, days_late=0):
+        member = self._find_member(member_id)
+        fine = member.return_book(self._find_book(isbn), days_late)
+        self.total_fines += fine
+        return fine
+
+    def genre_titles(self):
+        """{genre: [titles]} built with a dict comprehension."""
+        return {genre: [b.title for b in self.books.values() if b.genre == genre]
+                for genre in sorted({b.genre for b in self.books.values()})}
+
+    def books_on_loan(self):
+        """Generator of (member name, book title) for every book on loan."""
+        for member in self.members.values():
+            for book in member.loans:
+                yield member.name, book.title
+
+
+def print_report(items):
+    """Duck typing: works for anything that has describe()."""
+    for item in items:
+        print(" -", item.describe())
+
+
+def main():
+    library = Library()
+    library.add_books(
+        Book("ISBN-1001", "Python Crash Path", "R. Menon", "Programming", 550, 2),
+        Book("ISBN-1002", "Data Stories", "A. Iyer", "Data", 420, 1),
+        Book("ISBN-1003", "The Silent River", "K. Das", "Fiction", 350, 3),
+        Book("ISBN-1004", "Learning SQL Fast", "R. Menon", "Programming", 480, 2),
+        Book("ISBN-1005", "Monsoon Letters", "S. Rao", "Fiction", 299, 1),
+    )
+    library.add_member(StudentMember("M101", "Anitha R", "anitha@example.com"),
+                       city="Chennai")
+    library.add_member(StaffMember("M102", "Bharath K", "bharath@example.com"),
+                       city="Madurai")
+
+    # A book with 0 copies: available cannot be set to 2
+    empty = Book("ISBN-0000", "Empty Shelf", "N. Body", "Test", 100, copies=0)
+    try:
+        empty.available = 2
+    except ValueError as error:
+        print(f"Caught ValueError: {error}")
+
+    actions = [
+        ("borrow", "M101", "ISBN-1001"), ("borrow", "M101", "ISBN-1005"),
+        ("borrow", "M102", "ISBN-1005"), ("borrow", "M101", "ISBN-1003"),
+        ("borrow", "M101", "ISBN-1004"), ("borrow", "M999", "ISBN-1002"),
+        ("return", "M101", "ISBN-1005", 4), ("borrow", "M102", "ISBN-1005"),
+        ("return", "M102", "ISBN-1005", 3),
+    ]
+    failures = 0
+    for action, member_id, isbn, *rest in actions:
+        days_late = rest[0] if rest else 0
+        try:
+            if action == "borrow":
+                library.borrow(member_id, isbn)
+                print(f"OK: {member_id} borrowed {isbn}")
+            else:
+                fine = library.give_back(member_id, isbn, days_late)
+                print(f"OK: {member_id} returned {isbn}, fine Rs.{fine}")
+        except LibraryError as error:
+            failures += 1
+            print(f"FAILED ({type(error).__name__}): {error}")
+        finally:
+            print(f"   processed: {action} {member_id} {isbn}")
+    print(f"\nFailed actions: {failures}")
+
+    print("\nBook report:")
+    print_report(library.books.values())
+    print("\nMember report:")
+    print_report(library.members.values())
+
+    print("\nBooks on loan:")
+    for name, title in library.books_on_loan():
+        print(f" - {name}: {title}")
+
+    print("\nTitles by genre:", library.genre_titles())
+
+    cheap = list(filter(lambda b: b.price < 400, library.books.values()))
+    print("Books under Rs.400:", [b.title for b in cheap])
+    with_gst = list(map(lambda b: (b.title, round(b.price * 1.10, 2)),
+                        library.books.values()))
+    print("Prices with 10% GST:", with_gst)
+
+    print(f"\nTotal fines: Rs.{library.total_fines}")
+    print(f"Total Book objects created: {Book.total_books}")
+
+
+if __name__ == "__main__":
+    main()
