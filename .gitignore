@@ -1,0 +1,5 @@
+*.pyc
+/project-management/
+/booknest-env/
+CLAUDE.md
+/.claude/
