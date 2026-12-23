@@ -1,0 +1,2 @@
+# BookNest uses only the Python standard library (sqlite3, abc, collections, datetime, functools).
+# No third-party packages are required.
