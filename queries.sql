@@ -71,3 +71,43 @@ WHERE member_id IN (
     SELECT member_id FROM loans
     WHERE return_date IS NULL AND due_date < '2026-12-15'
 );
+
+-- A8 DML & transactions. NOTE: these statements change data; run them last.
+-- Fine for L02: due 2026-12-04, returned 2026-12-15 = 11 days late x Rs.5 (Student) = Rs.55.
+-- A8 before
+SELECT loan_id, return_date, fine FROM loans WHERE loan_id = 'L02';
+SELECT book_id, available FROM books WHERE book_id = 'B03';
+
+-- A8 transaction 1: Anitha returns L02 (COMMIT)
+BEGIN;
+UPDATE loans SET return_date = '2026-12-15', fine = 55 WHERE loan_id = 'L02';
+UPDATE books SET available = available + 1 WHERE book_id = 'B03';
+COMMIT;
+
+-- A8 after commit
+SELECT loan_id, return_date, fine FROM loans WHERE loan_id = 'L02';
+SELECT book_id, available FROM books WHERE book_id = 'B03';
+
+-- A8 transaction 2: ROLLED BACK (L03 returned on time; nothing must change)
+SELECT loan_id, return_date, fine FROM loans WHERE loan_id = 'L03';
+SELECT book_id, available FROM books WHERE book_id = 'B06';
+BEGIN;
+UPDATE loans SET return_date = '2026-12-15', fine = 0 WHERE loan_id = 'L03';
+UPDATE books SET available = available + 1 WHERE book_id = 'B06';
+-- inside the open transaction the changes are visible:
+SELECT loan_id, return_date FROM loans WHERE loan_id = 'L03';
+ROLLBACK;
+-- after ROLLBACK both rows are back to their original values (return_date NULL, available 0):
+SELECT loan_id, return_date, fine FROM loans WHERE loan_id = 'L03';
+SELECT book_id, available FROM books WHERE book_id = 'B06';
+-- A8 ACID explanation is a written answer: see answers.md
+
+-- A9 Indexes
+-- A9 plan before the index
+EXPLAIN QUERY PLAN SELECT * FROM loans WHERE member_id = 'M101';
+
+CREATE INDEX idx_loans_member_id ON loans (member_id);
+
+-- A9 plan after the index
+EXPLAIN QUERY PLAN SELECT * FROM loans WHERE member_id = 'M101';
+-- A9 case where an index is not a good idea: see answers.md
