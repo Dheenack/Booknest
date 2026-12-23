@@ -1,4 +1,4 @@
-"""BookNest DSA tools (Part C). Big-O is stated in each docstring (n = input size)."""
+"""BookNest DSA tools. Big-O is stated in each docstring (n = input size)."""
 
 from collections import deque
 

@@ -1,4 +1,4 @@
-"""BookNest library model (Part B): exceptions, decorator, Book and Member classes."""
+"""BookNest library model: exceptions, decorator, Book and Member classes."""
 import functools
 from abc import ABC, abstractmethod
 

@@ -2,15 +2,6 @@
 
 All names, emails and figures are synthetic. "Today" is 15 December 2026. Every output below was produced by running the files in this repository (`python booknest.py`, `python dsa_tools.py`, `python db_layer.py`, and the SQL files through Python's `sqlite3` module, SQLite 3.50.4). SQL for each question is in `queries.sql`, labelled with the question number.
 
-| Part | Marks | File(s) |
-| --- | --- | --- |
-| A Database (SQL) | 25 | schema.sql, queries.sql |
-| B Python + OOP | 30 | booknest.py |
-| C DSA | 25 | dsa_tools.py |
-| D Python to database | 10 | db_layer.py |
-
----
-
 # Part A: Database (SQL)
 
 ## A1. Normalisation
