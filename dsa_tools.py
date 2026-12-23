@@ -1,5 +1,7 @@
 """BookNest DSA tools (Part C). Big-O is stated in each docstring (n = input size)."""
 
+from collections import deque
+
 BOOKS = [
     {"isbn": "ISBN-1001", "title": "Python Crash Path",    "author": "R. Menon", "genre": "Programming", "price": 550},
     {"isbn": "ISBN-1002", "title": "Data Stories",         "author": "A. Iyer",  "genre": "Data",        "price": 420},
@@ -78,6 +80,88 @@ def is_palindrome_title(title):
     return True
 
 
+# ---------- C4 Hashing ----------
+def genre_frequency(books):
+    """{genre: count}. Time O(n), space O(g) for g genres."""
+    counts = {}
+    for book in books:
+        counts[book["genre"]] = counts.get(book["genre"], 0) + 1
+    return counts
+
+
+def find_duplicates(isbns):
+    """Sorted list of values that appear more than once. Time O(n), space O(n)."""
+    seen, duplicates = set(), set()
+    for isbn in isbns:
+        if isbn in seen:
+            duplicates.add(isbn)
+        seen.add(isbn)
+    return sorted(duplicates)
+
+
+def two_sum_budget(books, budget):
+    """Two titles whose prices add up exactly to budget, or None. One pass.
+    Time O(n), space O(n)."""
+    seen = {}  # price -> title
+    for book in books:
+        needed = budget - book["price"]
+        if needed in seen:
+            return seen[needed], book["title"]
+        seen[book["price"]] = book["title"]
+    return None
+
+
+def group_by_author(books):
+    """{author: [titles]}. Time O(n), space O(n)."""
+    groups = {}
+    for book in books:
+        groups.setdefault(book["author"], []).append(book["title"])
+    return groups
+
+
+# ---------- C5 Stack and queue ----------
+class UndoStack:
+    """LIFO stack on a list. push/pop/peek/is_empty are O(1) (pop/push at the end)."""
+
+    def __init__(self):
+        self._items = []
+
+    def push(self, action):
+        self._items.append(action)
+
+    def pop(self):
+        if self.is_empty():
+            raise IndexError("UndoStack is empty: nothing to undo")
+        return self._items.pop()
+
+    def peek(self):
+        if self.is_empty():
+            raise IndexError("UndoStack is empty: nothing to peek at")
+        return self._items[-1]
+
+    def is_empty(self):
+        return not self._items
+
+
+class Waitlist:
+    """FIFO reservation queue on collections.deque.
+    join/next_member are O(1) (popleft); a list's pop(0) would be O(n)."""
+
+    def __init__(self):
+        self._queue = deque()
+
+    def join(self, member):
+        self._queue.append(member)
+
+    def next_member(self):
+        if not self._queue:
+            raise IndexError("Waitlist is empty: no one is waiting")
+        return self._queue.popleft()
+
+    def length(self):
+        return len(self._queue)
+
+
 if __name__ == "__main__":
     isbns = [b["isbn"] for b in BOOKS]
 
@@ -96,3 +180,33 @@ if __name__ == "__main__":
     print("C3 Palindromes")
     for t in ("Never Odd or Even", "Monsoon Letters", "Step on no pets!"):
         print(f"  is_palindrome_title({t!r}) = {is_palindrome_title(t)}")
+
+    print("C4 Hashing")
+    print("  genre_frequency:", genre_frequency(BOOKS))
+    print("  find_duplicates:", find_duplicates(isbns + ["ISBN-1003", "ISBN-1008", "ISBN-1003"]))
+    for budget in (900, 1000, 100):
+        print(f"  two_sum_budget({budget}) = {two_sum_budget(BOOKS, budget)}")
+    print("  group_by_author:", group_by_author(BOOKS))
+
+    print("C5 Stack and queue")
+    undo = UndoStack()
+    for action in ("add book", "edit member", "delete loan"):
+        undo.push(action)
+    print("  peek:", undo.peek(), "| pop:", undo.pop(), "| is_empty:", undo.is_empty())
+    undo.pop()
+    undo.pop()
+    try:
+        undo.pop()
+    except IndexError as error:
+        print("  empty stack error:", error)
+    waitlist = Waitlist()
+    for member in ("M103", "M104", "M106"):
+        waitlist.join(member)
+    print("  waitlist length:", waitlist.length(), "| next:", waitlist.next_member(),
+          "| length now:", waitlist.length())
+    waitlist.next_member()
+    waitlist.next_member()
+    try:
+        waitlist.next_member()
+    except IndexError as error:
+        print("  empty waitlist error:", error)
