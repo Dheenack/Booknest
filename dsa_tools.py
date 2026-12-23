@@ -162,6 +162,86 @@ class Waitlist:
         return len(self._queue)
 
 
+# ---------- C6 Linked list ----------
+class Node:
+    def __init__(self, data):
+        self.data = data
+        self.next = None
+
+
+class LoanHistory:
+    """Singly linked list of a member's loans, oldest first (head pointer only)."""
+
+    def __init__(self):
+        self.head = None
+
+    def append(self, loan):
+        """Add at the end. Time O(n): must walk from head (no tail pointer); space O(1)."""
+        node = Node(loan)
+        if self.head is None:
+            self.head = node
+            return
+        current = self.head
+        while current.next is not None:
+            current = current.next
+        current.next = node
+
+    def to_list(self):
+        """Loans in order, by traversal. Time O(n), space O(n)."""
+        loans, current = [], self.head
+        while current is not None:
+            loans.append(current.data)
+            current = current.next
+        return loans
+
+    def count(self):
+        """Number of loans by traversal. Time O(n), space O(1)."""
+        total, current = 0, self.head
+        while current is not None:
+            total += 1
+            current = current.next
+        return total
+
+
+# ---------- C7 Recursion ----------
+def sum_of_digits(n):
+    """Time O(d) for d digits, space O(d) call stack."""
+    if n < 10:                               # base case
+        return n
+    return n % 10 + sum_of_digits(n // 10)   # recursive case
+
+
+def count_books(shelf):
+    """Total books in a nested dict of sections. Time O(s) for s entries,
+    space O(depth) call stack."""
+    if isinstance(shelf, int):               # base case: a count
+        return shelf
+    return sum(count_books(part) for part in shelf.values())  # recursive case
+
+
+def fib(n):
+    """Naive Fibonacci. Time O(2^n), space O(n) call stack."""
+    if n < 2:                                # base case
+        return n
+    return fib(n - 1) + fib(n - 2)           # recursive case
+
+
+def fib_memo(n, cache=None):
+    """Fibonacci with memoisation (the fix). Time O(n), space O(n)."""
+    if cache is None:
+        cache = {}
+    if n < 2:                                # base case
+        return n
+    if n not in cache:
+        cache[n] = fib_memo(n - 1, cache) + fib_memo(n - 2, cache)
+    return cache[n]
+
+
+SHELF = {"Fiction": {"Novels": 12, "Short stories": 5},
+         "Tech": {"Python": 8, "Data": {"SQL": 4, "Cloud": 3}},
+         "Magazines": 6}
+
+
 if __name__ == "__main__":
     isbns = [b["isbn"] for b in BOOKS]
 
@@ -210,3 +290,14 @@ if __name__ == "__main__":
         waitlist.next_member()
     except IndexError as error:
         print("  empty waitlist error:", error)
+
+    print("C6 Linked list")
+    history = LoanHistory()
+    for loan_id in ("L01", "L02", "L03", "L12"):   # Anitha's loans in order
+        history.append(loan_id)
+    print("  to_list:", history.to_list(), "| count:", history.count())
+
+    print("C7 Recursion")
+    print("  sum_of_digits(2026) =", sum_of_digits(2026))
+    print("  count_books(shelf) =", count_books(SHELF))
+    print("  fib(10) =", fib(10), "| fib_memo(35) =", fib_memo(35))
